@@ -33,7 +33,7 @@ footer{max-width:960px;margin:auto;padding:0 1.2rem 2rem;color:var(--muted);font
 <header>
   <span class="pill">ConstructEd 2026 prototype</span>
   <h1>Why Ladder</h1>
-  <p class="tag">Most quiz tools stop at “correct / incorrect.” Why Ladder asks <strong>why</strong> you chose an answer, names the misconception behind a wrong choice, lets you explore the idea with your hands, and finishes only when you can teach it back in your own words.</p>
+  <p class="tag">Most quiz tools stop at “correct / incorrect.” Why Ladder asks <strong>why</strong> you chose an answer, names the misconception behind a wrong choice, lets you explore the idea with your hands, and ends by asking you to teach it back in your own words.</p>
 </header>
 <main>
   <section class="card" aria-labelledby="pick">
@@ -158,16 +158,18 @@ function select(c,btn){
   $("quizCard").classList.remove("hidden");
   $("qTitle").textContent=c.title;$("qText").textContent=c.question;
   const box=$("options");box.innerHTML="";$("feedback").classList.add("hidden");
-  c.options.forEach(o=>{
+  const order={fractions:[0,2,1],slope:[1,0,2],circuits:[2,0,1]}[c.id]||[0,1,2];
+  order.map(i=>c.options[i]).forEach(o=>{
     const b=document.createElement("button");b.type="button";b.className="opt";b.textContent=o.t;
     b.onclick=()=>answer(o);box.appendChild(b);
   });
   $("exploreCard").classList.add("hidden");$("ladderCard").classList.add("hidden");$("teachCard").classList.add("hidden");
+  $("teachText").value="";$("summary").classList.add("hidden");$("summary").textContent="";$("confAfter").value=50;$("confAfterVal").textContent="50%";
   $("quizCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function answer(o){
-  const f=$("feedback");f.textContent=o.diag;f.className="feedback"+(o.ok?" ok":"");answered=true;
-  showExplore();showLadder();showTeach();
+  const f=$("feedback");f.textContent=o.diag;f.className="feedback"+(o.ok?" ok":"");
+  if(!answered){answered=true;showExplore();showLadder();showTeach();}
 }
 function showExplore(){
   $("exploreCard").classList.remove("hidden");
@@ -191,8 +193,9 @@ function updateLadder(){
   const boxes=[...$("ladder").querySelectorAll("input")];
   const n=boxes.filter(b=>b.checked).length;
   $("ladderMeter").style.width=(boxes.length?n/boxes.length*100:0)+"%";
+  const firstGap=boxes.findIndex(b=>!b.checked);
   $("ladderMsg").textContent=n===boxes.length?"Every rung is solid — you are ready to teach this."
-    :`Solid rungs: ${n}/${boxes.length}. Your next lesson is the first unticked rung, not more of the same questions.`;
+    :`Solid rungs: ${n}/${boxes.length}. Your next lesson is rung ${firstGap+1}: “${current.ladder[firstGap]}” — not more of the same questions.`;
 }
 function showTeach(){
   $("teachCard").classList.remove("hidden");
@@ -210,11 +213,13 @@ $("summaryBtn").onclick=()=>{
   const rub=[...$("rubric").querySelectorAll("input")].filter(b=>b.checked).length;
   const rungs=[...$("ladder").querySelectorAll("input")].filter(b=>b.checked).length;
   const before=+$("confBefore").value, after=+$("confAfter").value;
+  if(text.length<40){const s=$("summary");s.classList.remove("hidden");s.textContent="Write your teach-back first (at least a few sentences with an example) — the summary is built from what you can explain, not from a score.";return;}
+  const firstGap=[...$("ladder").querySelectorAll("input")].findIndex(b=>!b.checked);
   const verdict = text.length<80 ? "Your teach-back is still short — depth usually needs an example plus the trap it avoids."
     : hits.length>=3 && rub===3 ? "Strong teach-back: example, mechanism and the misconception are all present."
     : "Good start. Strengthen it by naming the wrong idea explicitly and using the key vocabulary of the concept.";
   const s=$("summary");s.classList.remove("hidden");
-  s.textContent=`${current.title}: confidence ${before}% → ${after}%. Prerequisite rungs solid: ${rungs}/${current.ladder.length}. Teach-back rubric: ${rub}/3, key ideas used: ${hits.length}/${current.keywords.length}. ${verdict} Next step: ${rungs<current.ladder.length?"study the first unticked rung, then teach again.":"try a harder transfer question or teach a real person."}`;
+  s.textContent=`${current.title}: confidence ${before}% → ${after}%. Prerequisite rungs solid: ${rungs}/${current.ladder.length}. Teach-back rubric: ${rub}/3, key ideas used: ${hits.length}/${current.keywords.length}. ${verdict} Next step: ${rungs<current.ladder.length?`study rung ${firstGap+1} (“${current.ladder[firstGap]}”), then teach again.`:"try a harder transfer question or teach a real person."}`;
 };
 </script>
 </body>

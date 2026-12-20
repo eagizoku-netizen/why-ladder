@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why Ladder — Learn Beyond the Right Answer</title>
+<style>
+:root{--bg:#f6f3ec;--ink:#1d2433;--muted:#5b6474;--card:#fffdf8;--line:#e2dccf;--accent:#2456c8;--accent2:#0e7a5f;--warn:#b45309;--bad:#b42318;--good:#067647;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{padding:2.2rem 1.2rem 1rem;max-width:960px;margin:auto}
+h1{font-size:2.2rem;margin:.2rem 0}.tag{color:var(--muted);max-width:44rem}
+main{max-width:960px;margin:auto;padding:0 1.2rem 3rem;display:grid;gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.2rem}
+.step{font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.8rem}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#fff;padding:.7rem 1rem;text-align:left}
+button:hover{border-color:var(--accent)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #9db9f5;outline-offset:2px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700;text-align:center}
+button[aria-pressed="true"]{border-color:var(--accent);background:#eaf0fe;box-shadow:inset 0 0 0 1px var(--accent)}
+.opt{display:block;width:100%;margin:.45rem 0}
+.feedback{border-left:4px solid var(--warn);background:#fff7e8;padding:.8rem 1rem;border-radius:0 10px 10px 0}
+.feedback.ok{border-color:var(--good);background:#ecfdf3}
+.hidden{display:none}label{font-weight:600;display:block;margin:.6rem 0 .3rem}
+input[type=range]{width:100%}textarea{width:100%;min-height:7rem;font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:10px}
+.meter{height:14px;background:#e8e2d4;border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
+.small{color:var(--muted);font-size:.92rem}.check{display:flex;gap:.5rem;align-items:flex-start;margin:.4rem 0;font-weight:400}
+canvas{width:100%;height:180px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.pill{display:inline-block;background:#eaf0fe;color:var(--accent);border-radius:99px;padding:.15rem .6rem;font-size:.85rem;font-weight:700}
+footer{max-width:960px;margin:auto;padding:0 1.2rem 2rem;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<header>
+  <span class="pill">ConstructEd 2026 prototype</span>
+  <h1>Why Ladder</h1>
+  <p class="tag">Most quiz tools stop at “correct / incorrect.” Why Ladder asks <strong>why</strong> you chose an answer, names the misconception behind a wrong choice, lets you explore the idea with your hands, and finishes only when you can teach it back in your own words.</p>
+</header>
+<main>
+  <section class="card" aria-labelledby="pick">
+    <div class="step">Step 1 · Pick a concept</div>
+    <h2 id="pick">What do you want to truly understand?</h2>
+    <div class="grid" id="concepts"></div>
+    <label for="confBefore">Before starting, how confident are you? <span id="confBeforeVal">50%</span></label>
+    <input type="range" id="confBefore" min="0" max="100" value="50">
+  </section>
+
+  <section class="card hidden" id="quizCard" aria-labelledby="qTitle">
+    <div class="step">Step 2 · Predict, then diagnose</div>
+    <h2 id="qTitle"></h2>
+    <p id="qText"></p>
+    <div id="options"></div>
+    <div id="feedback" class="feedback hidden" role="status"></div>
+  </section>
+
+  <section class="card hidden" id="exploreCard" aria-labelledby="exTitle">
+    <div class="step">Step 3 · Explore it yourself</div>
+    <h2 id="exTitle"></h2>
+    <p id="exText"></p>
+    <canvas id="viz" width="880" height="180" aria-label="Interactive visualization"></canvas>
+    <label for="slider"><span id="sliderLabel"></span>: <span id="sliderVal"></span></label>
+    <input type="range" id="slider">
+    <p class="small" id="exploreNote"></p>
+  </section>
+
+  <section class="card hidden" id="ladderCard" aria-labelledby="ladTitle">
+    <div class="step">Step 4 · Check the rungs below</div>
+    <h2 id="ladTitle">Prerequisite ladder</h2>
+    <p class="small">Tick only what you could explain to a friend without looking it up. Unticked rungs are your real next lesson — not a failure.</p>
+    <div id="ladder"></div>
+    <div class="meter" aria-hidden="true"><i id="ladderMeter" style="width:0%"></i></div>
+    <p id="ladderMsg" class="small"></p>
+  </section>
+
+  <section class="card hidden" id="teachCard" aria-labelledby="teachTitle">
+    <div class="step">Step 5 · Teach it back</div>
+    <h2 id="teachTitle">Explain it like you mean it</h2>
+    <p id="teachPrompt"></p>
+    <textarea id="teachText" placeholder="Write 3–5 sentences. Use an example, and say what a common wrong idea gets wrong."></textarea>
+    <div id="rubric"></div>
+    <label for="confAfter">Now, how confident are you? <span id="confAfterVal">50%</span></label>
+    <input type="range" id="confAfter" min="0" max="100" value="50">
+    <p><button class="primary" id="summaryBtn" type="button">Build my learning summary</button></p>
+    <div id="summary" class="feedback ok hidden" role="status"></div>
+  </section>
+</main>
+<footer>Runs fully offline in one HTML file. No account, no tracking, no personal data collected. Built with AI assistance (disclosed in the project write-up).</footer>
+
+<script>
+"use strict";
+const CONCEPTS = [
+ {
+  id:"fractions", title:"Fractions are numbers", sub:"Why 1/4 is smaller than 1/3",
+  question:"Which is larger: 1/3 or 1/4 of the same pizza?",
+  options:[
+    {t:"1/4, because 4 is bigger than 3", ok:false, diag:"Misconception: “bigger denominator = bigger fraction.” The denominator says how many equal pieces the whole was cut into — more pieces means each piece is smaller."},
+    {t:"1/3, because the whole is cut into fewer, larger pieces", ok:true, diag:"Correct — and notice the reason matters more than the answer: the denominator counts pieces, so fewer pieces means bigger pieces."},
+    {t:"They are equal, because both are one piece", ok:false, diag:"Misconception: “one piece is one piece.” A piece only has size relative to its whole and to how many pieces share it."}
+  ],
+  exploreTitle:"Slide the denominator and watch one piece shrink",
+  exploreText:"The bar is one whole. The shaded part is 1/n. Drag n and say out loud what happens to each piece.",
+  sliderLabel:"Denominator n", min:2, max:12, start:3, unit:"",
+  note:v=>`1/${v} = ${(1/v).toFixed(3)} of the whole. As n grows, each piece shrinks toward zero — the opposite of the “bigger number, bigger fraction” instinct.`,
+  draw:(ctx,w,h,v)=>{ctx.clearRect(0,0,w,h);const bw=w-80,bh=70,x=40,y=55;for(let i=0;i<v;i++){ctx.fillStyle=i===0?"#2456c8":"#e8e2d4";ctx.fillRect(x+bw*i/v,y,bw/v-2,bh);}ctx.fillStyle="#1d2433";ctx.font="20px system-ui";ctx.fillText("1/"+v+" of one whole",x,y-14);},
+  ladder:["I can say what the numerator and denominator each count","I can place 1/2, 1/3 and 1/4 on a number line","I can explain why equal pieces matter","I can compare fractions with the same numerator"],
+  teach:"Explain to a 10-year-old why 1/4 of a pizza is less than 1/3, and why “4 is bigger than 3” is a trap.",
+  keywords:["piece","whole","cut","smaller","equal"]
+ },
+ {
+  id:"slope", title:"Slope is a rate", sub:"Why steepness is “rise per run”",
+  question:"A ramp rises 2 m over a horizontal distance of 8 m. Another rises 3 m over 12 m. Which is steeper?",
+  options:[
+    {t:"The second, because it rises more (3 m > 2 m)", ok:false, diag:"Misconception: comparing totals instead of rates. Steepness is rise per unit of run — you must divide before you compare."},
+    {t:"They are equally steep: both rise 0.25 m per metre", ok:true, diag:"Correct: 2/8 = 3/12 = 0.25. Same rate, same steepness, different size."},
+    {t:"The first, because it is shorter", ok:false, diag:"Misconception: using length as a shortcut for steepness. A short ramp can be gentle; only the ratio decides."}
+  ],
+  exploreTitle:"Change the rise and feel the rate",
+  exploreText:"The run is fixed at 8 m. Drag the rise and watch the slope value — that single number is the steepness.",
+  sliderLabel:"Rise (m over 8 m run)", min:0, max:8, start:2, unit:" m",
+  note:v=>`Slope = ${v}/8 = ${(v/8).toFixed(2)} m of rise per metre of run. Double the rise and you double the steepness; double both rise and run and nothing changes.`,
+  draw:(ctx,w,h,v)=>{ctx.clearRect(0,0,w,h);const x0=60,y0=h-35,x1=w-80,y1=y0-(v/8)*(h-70);ctx.strokeStyle="#c9c2ae";ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.stroke();ctx.strokeStyle="#2456c8";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.lineWidth=1;ctx.fillStyle="#1d2433";ctx.font="20px system-ui";ctx.fillText("slope = "+(v/8).toFixed(2),x0,32);},
+  ladder:["I can compute a unit rate (per 1)","I can read rise and run off a graph","I know why ratios, not totals, compare steepness","I can connect slope to speed (distance per time)"],
+  teach:"Explain why two ramps of different sizes can be equally steep, using the words “per metre.”",
+  keywords:["per","rate","ratio","rise","run"]
+ },
+ {
+  id:"circuits", title:"Current is not “used up”", sub:"Why bulbs in series share the same current",
+  question:"A battery lights two identical bulbs in series. How does the current through the second bulb compare with the first?",
+  options:[
+    {t:"Smaller — the first bulb uses some current up", ok:false, diag:"Misconception: “current gets consumed.” What bulbs consume is energy, not charge. The same charge per second flows everywhere in a series loop."},
+    {t:"The same — charge is conserved around the loop", ok:true, diag:"Correct. Energy is delivered at each bulb (voltage drops), but the flow of charge is identical at every point in series."},
+    {t:"Larger — the battery pushes harder after the first bulb", ok:false, diag:"Misconception: imagining current speeding up to compensate. In a steady circuit the flow is uniform; nothing accumulates anywhere."}
+  ],
+  exploreTitle:"Add bulbs and watch the current",
+  exploreText:"Each bulb adds resistance. Drag the number of series bulbs (battery fixed at 6 V, each bulb 3 Ω) and watch the one shared current.",
+  sliderLabel:"Bulbs in series", min:1, max:4, start:2, unit:"",
+  note:v=>`Total resistance = ${3*v} Ω, so current everywhere = 6/${3*v} = ${(6/(3*v)).toFixed(2)} A — the same value at every bulb, however many you add.`,
+  draw:(ctx,w,h,v)=>{ctx.clearRect(0,0,w,h);ctx.strokeStyle="#5b6474";ctx.lineWidth=3;ctx.strokeRect(60,40,w-120,h-80);ctx.lineWidth=1;for(let i=0;i<v;i++){const x=140+i*((w-280)/Math.max(1,v-1||1));const cx=v===1?w/2:x;ctx.beginPath();ctx.arc(cx,40,24,0,7);ctx.fillStyle="#ffe9a8";ctx.fill();ctx.strokeStyle="#b45309";ctx.stroke();ctx.fillStyle="#1d2433";ctx.font="16px system-ui";ctx.fillText((6/(3*v)).toFixed(2)+" A",cx-22,95);}ctx.fillStyle="#1d2433";ctx.font="18px system-ui";ctx.fillText("6 V battery",w/2-40,h-12);},
+  ladder:["I can distinguish charge, current and energy","I know what voltage drop means","I can use V = IR for a simple loop","I can predict what adding series resistance does"],
+  teach:"Explain why the second bulb is not dimmer than the first because of “used-up current,” and what actually decreases around the loop.",
+  keywords:["charge","energy","same","voltage","conserved"]
+ }
+];
+let current=null, answered=false;
+const $=id=>document.getElementById(id);
+const conceptsEl=$("concepts");
+CONCEPTS.forEach(c=>{
+  const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed","false");
+  b.innerHTML="<strong></strong><br><span class='small'></span>";
+  b.querySelector("strong").textContent=c.title;b.querySelector("span").textContent=c.sub;
+  b.onclick=()=>select(c,b);conceptsEl.appendChild(b);
+});
+function bindRange(id,out){$(id).addEventListener("input",e=>$(out).textContent=e.target.value+"%");}
+bindRange("confBefore","confBeforeVal");bindRange("confAfter","confAfterVal");
+function select(c,btn){
+  current=c;answered=false;
+  [...conceptsEl.children].forEach(x=>x.setAttribute("aria-pressed","false"));
+  btn.setAttribute("aria-pressed","true");
+  $("quizCard").classList.remove("hidden");
+  $("qTitle").textContent=c.title;$("qText").textContent=c.question;
+  const box=$("options");box.innerHTML="";$("feedback").classList.add("hidden");
+  c.options.forEach(o=>{
+    const b=document.createElement("button");b.type="button";b.className="opt";b.textContent=o.t;
+    b.onclick=()=>answer(o);box.appendChild(b);
+  });
+  $("exploreCard").classList.add("hidden");$("ladderCard").classList.add("hidden");$("teachCard").classList.add("hidden");
+  $("quizCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function answer(o){
+  const f=$("feedback");f.textContent=o.diag;f.className="feedback"+(o.ok?" ok":"");answered=true;
+  showExplore();showLadder();showTeach();
+}
+function showExplore(){
+  $("exploreCard").classList.remove("hidden");
+  $("exTitle").textContent=current.exploreTitle;$("exText").textContent=current.exploreText;
+  $("sliderLabel").textContent=current.sliderLabel;
+  const s=$("slider");s.min=current.min;s.max=current.max;s.value=current.start;
+  const render=()=>{const v=+s.value;$("sliderVal").textContent=v+current.unit;$("exploreNote").textContent=current.note(v);
+    const cv=$("viz");current.draw(cv.getContext("2d"),cv.width,cv.height,v);};
+  s.oninput=render;render();
+}
+function showLadder(){
+  $("ladderCard").classList.remove("hidden");
+  const box=$("ladder");box.innerHTML="";
+  current.ladder.forEach((t,i)=>{
+    const l=document.createElement("label");l.className="check";
+    const cb=document.createElement("input");cb.type="checkbox";cb.id="rung"+i;cb.onchange=updateLadder;
+    l.append(cb,document.createTextNode(t));box.appendChild(l);
+  });updateLadder();
+}
+function updateLadder(){
+  const boxes=[...$("ladder").querySelectorAll("input")];
+  const n=boxes.filter(b=>b.checked).length;
+  $("ladderMeter").style.width=(boxes.length?n/boxes.length*100:0)+"%";
+  $("ladderMsg").textContent=n===boxes.length?"Every rung is solid — you are ready to teach this."
+    :`Solid rungs: ${n}/${boxes.length}. Your next lesson is the first unticked rung, not more of the same questions.`;
+}
+function showTeach(){
+  $("teachCard").classList.remove("hidden");
+  $("teachPrompt").textContent=current.teach;
+  const items=["I used a concrete example","I named the common wrong idea and why it fails","I explained the mechanism, not just the answer"];
+  const box=$("rubric");box.innerHTML="";
+  items.forEach((t,i)=>{const l=document.createElement("label");l.className="check";
+    const cb=document.createElement("input");cb.type="checkbox";cb.id="rub"+i;
+    l.append(cb,document.createTextNode(t));box.appendChild(l);});
+}
+$("summaryBtn").onclick=()=>{
+  if(!current)return;
+  const text=$("teachText").value.trim();
+  const hits=current.keywords.filter(k=>text.toLowerCase().includes(k));
+  const rub=[...$("rubric").querySelectorAll("input")].filter(b=>b.checked).length;
+  const rungs=[...$("ladder").querySelectorAll("input")].filter(b=>b.checked).length;
+  const before=+$("confBefore").value, after=+$("confAfter").value;
+  const verdict = text.length<80 ? "Your teach-back is still short — depth usually needs an example plus the trap it avoids."
+    : hits.length>=3 && rub===3 ? "Strong teach-back: example, mechanism and the misconception are all present."
+    : "Good start. Strengthen it by naming the wrong idea explicitly and using the key vocabulary of the concept.";
+  const s=$("summary");s.classList.remove("hidden");
+  s.textContent=`${current.title}: confidence ${before}% → ${after}%. Prerequisite rungs solid: ${rungs}/${current.ladder.length}. Teach-back rubric: ${rub}/3, key ideas used: ${hits.length}/${current.keywords.length}. ${verdict} Next step: ${rungs<current.ladder.length?"study the first unticked rung, then teach again.":"try a harder transfer question or teach a real person."}`;
+};
+</script>
+</body>
+</html>
